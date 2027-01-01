@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Present value calculator</title>
+<meta name="description" content="Work out what a future amount, a series of equal payments, or both are worth today.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <div><a href="../">All calculators</a></div>
+  <h1>Present value</h1>
+  <p>What a future amount, equal payments, or both are worth today.</p>
+</header>
+<main>
+<div class="calc">
+  <form id="form" novalidate>
+    <div>
+      <label for="future">Amount at the end (₹)</label>
+      <input id="future" inputmode="decimal" autocomplete="off" value="1,00,000" aria-describedby="future-error">
+      <p class="error" id="future-error"></p>
+    </div>
+    <div>
+      <label for="payment">Payment each period (₹)</label>
+      <input id="payment" inputmode="decimal" autocomplete="off" value="0" aria-describedby="payment-error">
+      <p class="error" id="payment-error"></p>
+    </div>
+    <div>
+      <label for="rate">Discount rate (% a year)</label>
+      <input id="rate" inputmode="decimal" autocomplete="off" value="10" aria-describedby="rate-error">
+      <p class="error" id="rate-error"></p>
+    </div>
+    <div>
+      <label for="years">Number of years</label>
+      <input id="years" inputmode="decimal" autocomplete="off" value="5" aria-describedby="years-error">
+      <p class="error" id="years-error"></p>
+    </div>
+    <div>
+      <label for="per-year">Period</label>
+      <select id="per-year">
+        <option value="1">Yearly</option>
+        <option value="2">Half-yearly</option>
+        <option value="4">Quarterly</option>
+        <option value="12">Monthly</option>
+      </select>
+    </div>
+    <div>
+      <label for="basis">The yearly rate is</label>
+      <select id="basis">
+        <option value="effective">Effective (compounding included)</option>
+        <option value="nominal">Nominal (split across periods)</option>
+      </select>
+    </div>
+    <div>
+      <label for="timing">Payments are made</label>
+      <select id="timing">
+        <option value="end">At the end of each period</option>
+        <option value="start">At the start of each period</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="result" aria-labelledby="result-title">
+    <h2 id="result-title">Present value</h2>
+    <output class="figure" id="total" for="future payment rate years per-year basis timing"></output>
+    <dl>
+      <div><dt>From the amount at the end</dt><dd id="single"></dd></div>
+      <div><dt>From the payments</dt><dd id="payments"></dd></div>
+      <div><dt>Total before discounting</dt><dd id="undiscounted"></dd></div>
+      <div><dt>Effect of discounting</dt><dd id="discount"></dd></div>
+      <div><dt>Number of periods</dt><dd id="periods"></dd></div>
+      <div><dt>Rate for one period</dt><dd id="period-rate"></dd></div>
+      <div><dt>Discount factor at the end</dt><dd id="factor"></dd></div>
+      <div><dt>Annuity factor</dt><dd id="annuity"></dd></div>
+    </dl>
+  </section>
+</div>
+
+<section class="notes">
+  <h2>How it works</h2>
+  <p>Present value = amount × discount factor + payment × annuity factor, where <i>r</i> is the rate for one period and <i>n</i> is the number of periods.</p>
+  <ul>
+    <li>Discount factor = 1 ÷ (1 + r)<sup>n</sup></li>
+    <li>Annuity factor = (1 − discount factor) ÷ r, multiplied by (1 + r) if payments are at the start. At a 0% rate it equals n.</li>
+    <li>An effective rate gives r = (1 + yearly rate)<sup>1 ÷ periods a year</sup> − 1. A nominal rate gives r = yearly rate ÷ periods a year.</li>
+    <li>The rate and payments stay the same throughout. Amounts are rounded to two decimals only when shown.</li>
+  </ul>
+</section>
+</main>
+<script src="present-value.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+  const number = digits => new Intl.NumberFormat('en-IN', { maximumFractionDigits: digits });
+  const outputs = ['total', 'single', 'payments', 'undiscounted', 'discount', 'periods', 'period-rate', 'factor', 'annuity'];
+
+  // Empty amounts count as 0. Anything that isn't a plain number gives NaN.
+  const read = (id, empty) => {
+    const text = $(id).value.replace(/[,\s₹%]/g, '').replace('−', '-');
+    if (text === '') return empty;
+    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
+  };
+  const rupees = value => money.format(Math.abs(value) < 0.005 ? 0 : value);
+
+  const update = () => {
+    const future = read('future', 0), payment = read('payment', 0);
+    const rate = read('rate', NaN), years = read('years', NaN);
+    const perYear = Number($('per-year').value);
+    let periods = years * perYear;
+    const whole = Math.abs(periods - Math.round(periods)) < 1e-6;
+    if (whole) periods = Math.round(periods);
+
+    const errors = {
+      future: Number.isFinite(future) ? '' : 'Enter a number, such as 1,00,000.',
+      payment: Number.isFinite(payment) ? '' : 'Enter a number, or 0 for no payments.',
+      rate: !Number.isFinite(rate) ? 'Enter a rate, such as 10.' : rate <= -100 ? 'Enter a rate above -100%.' : '',
+      years: !Number.isFinite(years) || years < 0 ? 'Enter 0 or more years.'
+        : payment && !whole ? 'With payments, the years must make a whole number of periods.' : '',
+    };
+    for (const id in errors) {
+      $(id + '-error').textContent = errors[id];
+      $(id).setAttribute('aria-invalid', Boolean(errors[id]));
+    }
+    for (const id of outputs) $(id).textContent = '–';
+    if (Object.values(errors).some(Boolean)) return;
+
+    const r = PresentValue.periodRate(rate / 100, perYear, $('basis').value);
+    const pv = PresentValue.presentValue({ future, payment, rate: r, periods, atStart: $('timing').value === 'start' });
+    const undiscounted = future + payment * periods;
+    if (![pv.total, undiscounted, pv.annuity].every(Number.isFinite)) {
+      $('total').textContent = 'Too large to work out';
+      return;
+    }
+    $('total').textContent = rupees(pv.total);
+    $('single').textContent = rupees(pv.single);
+    $('payments').textContent = rupees(pv.payments);
+    $('undiscounted').textContent = rupees(undiscounted);
+    $('discount').textContent = rupees(pv.total - undiscounted);
+    $('periods').textContent = number(4).format(periods);
+    $('period-rate').textContent = number(6).format(r * 100) + '%';
+    $('factor').textContent = number(6).format(pv.factor);
+    // With part periods there is no annuity, so its factor would mean nothing
+    if (whole) $('annuity').textContent = number(6).format(pv.annuity);
+  };
+
+  $('form').addEventListener('input', update);
+  $('form').addEventListener('submit', event => event.preventDefault());
+  update();
+}
+</script>
+</body>
+</html>
