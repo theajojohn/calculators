@@ -88,46 +88,21 @@
   </ul>
 </section>
 </main>
+<script src="../shared.js"></script>
 <script src="present-value.js"></script>
 <script>
 {
+  const { rupees, decimals, readCashFlows } = Shared;
   const $ = id => document.getElementById(id);
-  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
-  const number = digits => new Intl.NumberFormat('en-IN', { maximumFractionDigits: digits });
   const outputs = ['total', 'single', 'payments', 'undiscounted', 'discount', 'periods', 'period-rate', 'factor', 'annuity'];
 
-  // Empty amounts count as 0. Anything that isn't a plain number gives NaN.
-  const read = (id, empty) => {
-    const text = $(id).value.replace(/[,\s₹%]/g, '').replace('−', '-');
-    if (text === '') return empty;
-    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
-  };
-  const rupees = value => money.format(Math.abs(value) < 0.005 ? 0 : value);
-
   const update = () => {
-    const future = read('future', 0), payment = read('payment', 0);
-    const rate = read('rate', NaN), years = read('years', NaN);
-    const perYear = Number($('per-year').value);
-    let periods = years * perYear;
-    const whole = Math.abs(periods - Math.round(periods)) < 1e-6;
-    if (whole) periods = Math.round(periods);
-
-    const errors = {
-      future: Number.isFinite(future) ? '' : 'Enter a number, such as 1,00,000.',
-      payment: Number.isFinite(payment) ? '' : 'Enter a number, or 0 for no payments.',
-      rate: !Number.isFinite(rate) ? 'Enter a rate, such as 10.' : rate <= -100 ? 'Enter a rate above -100%.' : '',
-      years: !Number.isFinite(years) || years < 0 ? 'Enter 0 or more years.'
-        : payment && !whole ? 'With payments, the years must make a whole number of periods.' : '',
-    };
-    for (const id in errors) {
-      $(id + '-error').textContent = errors[id];
-      $(id).setAttribute('aria-invalid', Boolean(errors[id]));
-    }
     for (const id of outputs) $(id).textContent = '–';
-    if (Object.values(errors).some(Boolean)) return;
+    const flows = readCashFlows('future');
+    if (!flows) return;
 
-    const r = PresentValue.periodRate(rate / 100, perYear, $('basis').value);
-    const pv = PresentValue.presentValue({ future, payment, rate: r, periods, atStart: $('timing').value === 'start' });
+    const { amount: future, payment, rate, periods, whole, atStart } = flows;
+    const pv = PresentValue.presentValue({ future, payment, rate, periods, atStart });
     const undiscounted = future + payment * periods;
     if (![pv.total, undiscounted, pv.annuity].every(Number.isFinite)) {
       $('total').textContent = 'Too large to work out';
@@ -138,11 +113,11 @@
     $('payments').textContent = rupees(pv.payments);
     $('undiscounted').textContent = rupees(undiscounted);
     $('discount').textContent = rupees(pv.total - undiscounted);
-    $('periods').textContent = number(4).format(periods);
-    $('period-rate').textContent = number(6).format(r * 100) + '%';
-    $('factor').textContent = number(6).format(pv.factor);
+    $('periods').textContent = decimals(periods, 4);
+    $('period-rate').textContent = decimals(rate * 100, 6) + '%';
+    $('factor').textContent = decimals(pv.factor, 6);
     // With part periods there is no annuity, so its factor would mean nothing
-    if (whole) $('annuity').textContent = number(6).format(pv.annuity);
+    if (whole) $('annuity').textContent = decimals(pv.annuity, 6);
   };
 
   $('form').addEventListener('input', update);

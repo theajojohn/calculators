@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Future value calculator</title>
+<meta name="description" content="Work out what an amount today, a series of equal payments, or both will grow to.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <div><a href="../">All calculators</a></div>
+  <h1>Future value</h1>
+  <p>What an amount today, equal payments, or both will grow to.</p>
+</header>
+<main>
+<div class="calc">
+  <form id="form" novalidate>
+    <div>
+      <label for="amount">Amount today (₹)</label>
+      <input id="amount" inputmode="decimal" autocomplete="off" value="1,00,000" aria-describedby="amount-error">
+      <p class="error" id="amount-error"></p>
+    </div>
+    <div>
+      <label for="payment">Payment each period (₹)</label>
+      <input id="payment" inputmode="decimal" autocomplete="off" value="0" aria-describedby="payment-error">
+      <p class="error" id="payment-error"></p>
+    </div>
+    <div>
+      <label for="rate">Growth rate (% a year)</label>
+      <input id="rate" inputmode="decimal" autocomplete="off" value="10" aria-describedby="rate-error">
+      <p class="error" id="rate-error"></p>
+    </div>
+    <div>
+      <label for="years">Number of years</label>
+      <input id="years" inputmode="decimal" autocomplete="off" value="5" aria-describedby="years-error">
+      <p class="error" id="years-error"></p>
+    </div>
+    <div>
+      <label for="per-year">Period</label>
+      <select id="per-year">
+        <option value="1">Yearly</option>
+        <option value="2">Half-yearly</option>
+        <option value="4">Quarterly</option>
+        <option value="12">Monthly</option>
+      </select>
+    </div>
+    <div>
+      <label for="basis">The yearly rate is</label>
+      <select id="basis">
+        <option value="effective">Effective (compounding included)</option>
+        <option value="nominal">Nominal (split across periods)</option>
+      </select>
+    </div>
+    <div>
+      <label for="timing">Payments are made</label>
+      <select id="timing">
+        <option value="end">At the end of each period</option>
+        <option value="start">At the start of each period</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="result" aria-labelledby="result-title">
+    <h2 id="result-title">Future value</h2>
+    <output class="figure" id="total" for="amount payment rate years per-year basis timing"></output>
+    <dl>
+      <div><dt>From the amount today</dt><dd id="single"></dd></div>
+      <div><dt>From the payments</dt><dd id="payments"></dd></div>
+      <div><dt>Total put in</dt><dd id="invested"></dd></div>
+      <div><dt>Growth earned</dt><dd id="growth"></dd></div>
+      <div><dt>Number of periods</dt><dd id="periods"></dd></div>
+      <div><dt>Rate for one period</dt><dd id="period-rate"></dd></div>
+      <div><dt>Growth factor</dt><dd id="factor"></dd></div>
+      <div><dt>Annuity factor</dt><dd id="annuity"></dd></div>
+    </dl>
+  </section>
+</div>
+
+<section class="notes">
+  <h2>How it works</h2>
+  <p>Future value = amount × growth factor + payment × annuity factor, where <i>r</i> is the rate for one period and <i>n</i> is the number of periods.</p>
+  <ul>
+    <li>Growth factor = (1 + r)<sup>n</sup></li>
+    <li>Annuity factor = (growth factor − 1) ÷ r, multiplied by (1 + r) if payments are at the start. At a 0% rate it equals n.</li>
+    <li>An effective rate gives r = (1 + yearly rate)<sup>1 ÷ periods a year</sup> − 1. A nominal rate gives r = yearly rate ÷ periods a year.</li>
+    <li>The rate and payments stay the same throughout. Tax, fees and inflation are not included. Amounts are rounded to two decimals only when shown.</li>
+  </ul>
+</section>
+</main>
+<script src="../shared.js"></script>
+<script src="future-value.js"></script>
+<script>
+{
+  const { rupees, decimals, readCashFlows } = Shared;
+  const $ = id => document.getElementById(id);
+  const outputs = ['total', 'single', 'payments', 'invested', 'growth', 'periods', 'period-rate', 'factor', 'annuity'];
+
+  const update = () => {
+    for (const id of outputs) $(id).textContent = '–';
+    const flows = readCashFlows('amount');
+    if (!flows) return;
+
+    const { amount, payment, rate, periods, whole, atStart } = flows;
+    const fv = FutureValue.futureValue({ amount, payment, rate, periods, atStart });
+    const invested = amount + payment * periods;
+    // Above this, numbers can no longer hold the paise exactly
+    if (![fv.single, fv.payments, fv.total, invested, fv.factor, fv.annuity].every(value => Math.abs(value) < 1e13)) {
+      $('total').textContent = 'Too large to work out';
+      return;
+    }
+    $('total').textContent = rupees(fv.total);
+    $('single').textContent = rupees(fv.single);
+    $('payments').textContent = rupees(fv.payments);
+    $('invested').textContent = rupees(invested);
+    $('growth').textContent = rupees(fv.total - invested);
+    $('periods').textContent = decimals(periods, 4);
+    $('period-rate').textContent = decimals(rate * 100, 6) + '%';
+    $('factor').textContent = decimals(fv.factor, 6);
+    // With part periods there is no annuity, so its factor would mean nothing
+    if (whole) $('annuity').textContent = decimals(fv.annuity, 6);
+  };
+
+  $('form').addEventListener('input', update);
+  $('form').addEventListener('submit', event => event.preventDefault());
+  update();
+}
+</script>
+</body>
+</html>

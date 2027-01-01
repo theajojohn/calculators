@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { periodRate, presentValue } = require('./present-value.js');
+const { presentValue } = require('./present-value.js');
 
 const near = (actual, expected, tolerance = 0.005) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
@@ -33,9 +33,3 @@ test('zero rate, zero periods and negative amounts', () => {
 
 test('very long periods: payments approach payment / rate', () =>
   near(presentValue({ future: 1e6, payment: 100, rate: 0.1, periods: 1e5 }).total, 1000));
-
-test('annual rate to monthly rate', () => {
-  near(periodRate(0.12, 12, 'nominal'), 0.01, 1e-12);
-  near(periodRate(0.12, 12, 'effective'), 0.00948879, 1e-8);
-  near(periodRate(0.1, 1, 'effective'), 0.1, 1e-12);
-});
