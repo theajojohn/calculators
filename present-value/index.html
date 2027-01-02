@@ -17,12 +17,12 @@
 <div class="calc">
   <form id="form" novalidate>
     <div>
-      <label for="future">Amount at the end (₹)</label>
-      <input id="future" inputmode="decimal" autocomplete="off" value="1,00,000" aria-describedby="future-error">
+      <label for="future">Amount at the end</label>
+      <input id="future" inputmode="decimal" autocomplete="off" value="100,000" aria-describedby="future-error">
       <p class="error" id="future-error"></p>
     </div>
     <div>
-      <label for="payment">Payment each period (₹)</label>
+      <label for="payment">Payment each period</label>
       <input id="payment" inputmode="decimal" autocomplete="off" value="0" aria-describedby="payment-error">
       <p class="error" id="payment-error"></p>
     </div>
@@ -92,7 +92,7 @@
 <script src="present-value.js"></script>
 <script>
 {
-  const { rupees, decimals, readCashFlows } = Shared;
+  const { formatAmount, decimals, readCashFlows } = Shared;
   const $ = id => document.getElementById(id);
   const outputs = ['total', 'single', 'payments', 'undiscounted', 'discount', 'periods', 'period-rate', 'factor', 'annuity'];
 
@@ -108,11 +108,11 @@
       $('total').textContent = 'Too large to work out';
       return;
     }
-    $('total').textContent = rupees(pv.total);
-    $('single').textContent = rupees(pv.single);
-    $('payments').textContent = rupees(pv.payments);
-    $('undiscounted').textContent = rupees(undiscounted);
-    $('discount').textContent = rupees(pv.total - undiscounted);
+    $('total').textContent = formatAmount(pv.total);
+    $('single').textContent = formatAmount(pv.single);
+    $('payments').textContent = formatAmount(pv.payments);
+    $('undiscounted').textContent = formatAmount(undiscounted);
+    $('discount').textContent = formatAmount(pv.total - undiscounted);
     $('periods').textContent = decimals(periods, 4);
     $('period-rate').textContent = decimals(rate * 100, 6) + '%';
     $('factor').textContent = decimals(pv.factor, 6);

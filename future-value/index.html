@@ -17,12 +17,12 @@
 <div class="calc">
   <form id="form" novalidate>
     <div>
-      <label for="amount">Amount today (₹)</label>
-      <input id="amount" inputmode="decimal" autocomplete="off" value="1,00,000" aria-describedby="amount-error">
+      <label for="amount">Amount today</label>
+      <input id="amount" inputmode="decimal" autocomplete="off" value="100,000" aria-describedby="amount-error">
       <p class="error" id="amount-error"></p>
     </div>
     <div>
-      <label for="payment">Payment each period (₹)</label>
+      <label for="payment">Payment each period</label>
       <input id="payment" inputmode="decimal" autocomplete="off" value="0" aria-describedby="payment-error">
       <p class="error" id="payment-error"></p>
     </div>
@@ -92,7 +92,7 @@
 <script src="future-value.js"></script>
 <script>
 {
-  const { rupees, decimals, readCashFlows } = Shared;
+  const { formatAmount, decimals, readCashFlows } = Shared;
   const $ = id => document.getElementById(id);
   const outputs = ['total', 'single', 'payments', 'invested', 'growth', 'periods', 'period-rate', 'factor', 'annuity'];
 
@@ -104,16 +104,16 @@
     const { amount, payment, rate, periods, whole, atStart } = flows;
     const fv = FutureValue.futureValue({ amount, payment, rate, periods, atStart });
     const invested = amount + payment * periods;
-    // Above this, numbers can no longer hold the paise exactly
+    // Above this, numbers can no longer hold two decimals exactly
     if (![fv.single, fv.payments, fv.total, invested, fv.factor, fv.annuity].every(value => Math.abs(value) < 1e13)) {
       $('total').textContent = 'Too large to work out';
       return;
     }
-    $('total').textContent = rupees(fv.total);
-    $('single').textContent = rupees(fv.single);
-    $('payments').textContent = rupees(fv.payments);
-    $('invested').textContent = rupees(invested);
-    $('growth').textContent = rupees(fv.total - invested);
+    $('total').textContent = formatAmount(fv.total);
+    $('single').textContent = formatAmount(fv.single);
+    $('payments').textContent = formatAmount(fv.payments);
+    $('invested').textContent = formatAmount(invested);
+    $('growth').textContent = formatAmount(fv.total - invested);
     $('periods').textContent = decimals(periods, 4);
     $('period-rate').textContent = decimals(rate * 100, 6) + '%';
     $('factor').textContent = decimals(fv.factor, 6);

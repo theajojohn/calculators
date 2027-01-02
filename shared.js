@@ -6,16 +6,18 @@
   const periodRate = (annual, perYear, basis) =>
     basis === 'nominal' ? annual / perYear : Math.expm1(Math.log1p(annual) / perYear);
 
+  // Ignores commas, spaces, % and any currency symbol.
   // Empty text gives `empty`. Anything that isn't a plain number gives NaN.
   const parseNumber = (text, empty = NaN) => {
-    text = text.replace(/[,\s₹%]/g, '').replace('−', '-');
+    text = text.replace(/[,\s\p{Sc}%]/gu, '').replace('−', '-');
     if (text === '') return empty;
     return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
   };
 
-  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
-  const rupees = value => money.format(Math.abs(value) < 0.005 ? 0 : value);
-  const decimals = (value, digits) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: digits }).format(value);
+  // Amounts look like 1,234,567.89, with no currency
+  const amountFormat = new Intl.NumberFormat('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const formatAmount = value => amountFormat.format(Math.abs(value) < 0.005 ? 0 : value);
+  const decimals = (value, digits) => new Intl.NumberFormat('en', { maximumFractionDigits: digits }).format(value);
 
   const $ = id => document.getElementById(id);
 
@@ -40,7 +42,7 @@
     if (whole) periods = Math.round(periods);
 
     const failed = showErrors({
-      [amountId]: Number.isFinite(amount) ? '' : 'Enter a number, such as 1,00,000.',
+      [amountId]: Number.isFinite(amount) ? '' : 'Enter a number, such as 100,000.',
       payment: Number.isFinite(payment) ? '' : 'Enter a number, or 0 for no payments.',
       rate: !Number.isFinite(rate) ? 'Enter a rate, such as 10.' : rate <= -100 ? 'Enter a rate above -100%.' : '',
       years: !Number.isFinite(years) || years < 0 ? 'Enter 0 or more years.'
@@ -53,7 +55,7 @@
     };
   };
 
-  const api = { periodRate, parseNumber, rupees, decimals, showErrors, readCashFlows };
+  const api = { periodRate, parseNumber, formatAmount, decimals, showErrors, readCashFlows };
   if (typeof module === 'object') module.exports = api;
   else globalThis.Shared = api;
 }

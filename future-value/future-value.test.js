@@ -6,7 +6,7 @@ const { presentValue } = require('../present-value/present-value.js');
 const near = (actual, expected, tolerance = 0.005) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
 
-test('single amount: 1,00,000 for 2 years at 10% is 1,21,000', () =>
+test('single amount: 100,000 for 2 years at 10% is 121,000', () =>
   near(futureValue({ amount: 100000, rate: 0.1, periods: 2 }).total, 121000));
 
 test('factors match published tables (10%, 5 periods)', () => {
